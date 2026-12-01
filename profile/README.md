@@ -68,4 +68,4 @@ New to Brokspace? The **[getting started guide](https://github.com/brokspace/bro
 - Ask questions in [Discussions](https://github.com/brokspace/brok/discussions).
 - Report vulnerabilities privately, as described in the [security policy](https://github.com/brokspace/.github/blob/main/SECURITY.md).
 
-Brokspace is dual-licensed under MIT or Apache-2.0.
+Brokspace is dual-licensed under MIT or Apache-2.0. The VS Code extension is licensed under MIT only.
