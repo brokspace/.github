@@ -2,7 +2,9 @@
 
 **Your workspace, understood.** Local-first, zero-config, built to be extended.
 
-Brokspace (`brok`) makes a development workspace more productive for individuals and teams. It indexes your code (a single repository, its submodules, or a whole folder of repositories) into a local hybrid search engine, connects it to the LLM you choose (Ollama, LM Studio or a hosted provider), and plugs it into the coding agents you already use. Everything runs on your machine.
+Brokspace (`brok`) makes a development workspace more productive for individuals and teams. It indexes your code (a single repository, its submodules, or a whole folder of repositories) into a local hybrid search engine, connects it to the LLM you choose (Ollama, LM Studio or a hosted provider), and plugs it into the coding agents you already use. Everything runs on your machine unless you choose a hosted model, and if that one runs out of quota your local model can answer instead.
+
+Working across repositories? A [Meta Workspace](https://github.com/brokspace/brok/blob/main/docs/meta-workspace.md) searches them together and hands the setup to the next engineer, and an [isolated workspace](https://github.com/brokspace/brok/blob/main/docs/memory.md#isolated-workspaces) keeps one client's data apart from the rest.
 
 The platform is built around two ideas:
 
@@ -22,8 +24,10 @@ irm https://raw.githubusercontent.com/brokspace/brok/main/scripts/install.ps1 | 
 brok init
 ```
 
-Managed Windows machines may block the script; the
-[README](https://github.com/brokspace/brok#install) explains the manual install.
+Homebrew, APT and manual installs (managed Windows machines may block the script) are in the
+[README](https://github.com/brokspace/brok#install), and a machine without internet access in
+[Installing without internet](https://github.com/brokspace/brok/blob/main/docs/offline.md). Prefer your editor? Install
+[Brokspace for VS Code](https://marketplace.visualstudio.com/items?itemName=brokspace.brokspace).
 
 `brok init` sets everything up: it detects a local LLM (or tells you how to get one for your hardware), downloads the embedding model, installs the default agent and indexes the workspace. Then:
 
@@ -43,9 +47,13 @@ New to Brokspace? The **[getting started guide](https://github.com/brokspace/bro
 | Repository | What it is |
 |---|---|
 | [brok](https://github.com/brokspace/brok) | The CLI and runtime: index, event bus, shard lifecycle, skills and integrations. **Start here.** |
+| [vscode](https://github.com/brokspace/vscode) | The extension for VS Code and editors based on it: search, chat, reviews and memory |
 | [brok-sdk](https://github.com/brokspace/brok-sdk) | Protocol, `shard.json` schema and Rust client for writing shards |
 | [brok-agent](https://github.com/brokspace/brok-agent) | The default system shard: change tracking, pre-indexation review, RAG answers |
 | [brok-shard-template](https://github.com/brokspace/brok-shard-template) | A ready-to-fork template for your own shard |
+| [brok-obsidian](https://github.com/brokspace/brok-obsidian) | A shard that mirrors a remote Obsidian vault into a read-only copy you can search |
+| [homebrew-brok](https://github.com/brokspace/homebrew-brok) | The Homebrew tap |
+| [website](https://github.com/brokspace/website) | brokspace.org and the documentation |
 | [example-nestjs](https://github.com/brokspace/example-nestjs) | A NestJS project set up with Brokspace, to try search, ask, review and commit |
 
 ## Build on Brokspace
