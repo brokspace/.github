@@ -52,6 +52,9 @@ New to Brokspace? The **[getting started guide](https://github.com/brokspace/bro
 | [brok-agent](https://github.com/brokspace/brok-agent) | The default system shard: change tracking, pre-indexation review, RAG answers |
 | [brok-shard-template](https://github.com/brokspace/brok-shard-template) | A ready-to-fork template for your own shard |
 | [brok-obsidian](https://github.com/brokspace/brok-obsidian) | A shard that mirrors a remote Obsidian vault into a read-only copy you can search |
+| [brok-fde](https://github.com/brokspace/brok-fde) | Skills for Forward Deployed Engineers: client discovery, contract drift and security review drafts |
+| [brok-dock](https://github.com/brokspace/brok-dock) | Skills that map and start the local infrastructure of your repositories |
+| [brok-api-watch](https://github.com/brokspace/brok-api-watch) | A shard that warns which repositories an API change may affect |
 | [homebrew-brok](https://github.com/brokspace/homebrew-brok) | The Homebrew tap |
 | [website](https://github.com/brokspace/website) | brokspace.org and the documentation |
 | [example-nestjs](https://github.com/brokspace/example-nestjs) | A NestJS project set up with Brokspace, to try search, ask, review and commit |
