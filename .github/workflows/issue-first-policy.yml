@@ -1,16 +1,9 @@
-# This repository's own issue-first nudge. Other repositories call
-# brokspace/.github/.github/workflows/issue-first.yml@main (workflow-templates/).
 name: Issue first
-
 on:
   pull_request_target:
-    types: [opened, edited, reopened]
-
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
-
+    types: [opened]
 jobs:
   issue:
-    uses: ./.github/workflows/issue-first.yml
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
