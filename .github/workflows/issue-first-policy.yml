@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   issue:
-    uses: ./.github/workflows/issue-first.yml
+    uses: brokspace/.github/.github/workflows/issue-first.yml@main
