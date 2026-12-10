@@ -1,0 +1,6 @@
+{
+  "name": "Brokspace issue first",
+  "description": "Advisory: asks pull requests from forks to link an approved issue (comment and needs-issue label, never fails).",
+  "iconName": "octicon git-pull-request",
+  "categories": ["Automation"]
+}
