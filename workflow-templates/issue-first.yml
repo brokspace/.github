@@ -1,0 +1,16 @@
+# Advisory issue-first nudge for pull requests from forks. Safe with
+# pull_request_target: the reusable workflow never checks out or runs the PR.
+name: Issue first
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  issue:
+    uses: brokspace/.github/.github/workflows/issue-first.yml@main
