@@ -1,0 +1,9 @@
+name: zz d4 uses issue-first read
+on:
+  pull_request_target:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  j:
+    uses: brokspace/.github/.github/workflows/issue-first.yml@main
