@@ -1,0 +1,11 @@
+name: zz d5 uses issue-first perms
+on:
+  pull_request_target:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  j:
+    uses: brokspace/.github/.github/workflows/issue-first.yml@main
