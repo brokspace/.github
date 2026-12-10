@@ -28,3 +28,4 @@ Changes to the reusable workflows and `scripts/release.mjs` affect every reposit
 
 - If a check fails, fix it on the same branch and push again; auto-merge stays on. If you cannot fix it, say so in the PR and stop.
 - Do not open or merge PRs into `main`, bump versions or push tags: the Promote workflow does all three (README, "Zero-touch releases").
+
