@@ -5,9 +5,37 @@ Thanks for your interest! This file is the default contributing guide for every 
 The full guide, including the polyrepo development setup, lives in [brok/CONTRIBUTING.md](https://github.com/brokspace/brok/blob/main/CONTRIBUTING.md). The short version:
 
 1. **Check the scope.** Brokspace stays simple, local-first and zero-config. Domain-specific behaviour belongs in a shard or a skill. Read [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md) and [`.out-of-scope/`](https://github.com/brokspace/brok/tree/main/.out-of-scope) before proposing something new.
-2. **Open an issue** with the bug or idea form. It is labelled `needs-triage` and goes through the triage flow described in [triage-labels.md](https://github.com/brokspace/brok/blob/main/docs/agents/triage-labels.md). Issues labelled `ready-for-human`, `ready-for-agent` or `good first issue` are ready to pick up.
+2. **Open an issue** with the bug or idea form. It is labelled `needs-triage` and goes through the triage flow described in [triage-labels.md](https://github.com/brokspace/brok/blob/main/docs/agents/triage-labels.md). Issues labelled `ready-for-human`, `ready-for-agent`, `help wanted` or `good first issue` are ready to pick up.
 3. **Agree on the approach** in the issue for anything non-trivial. Big changes get a spec and are split into small tickets.
-4. **Open a pull request against `staging`** using the template: what and why, evidence it works, and the risk (one-way or two-way door). Titles follow [Conventional Commits](https://www.conventionalcommits.org/). CI must be green.
+4. **Open a pull request against `staging`** using the template: what and why, evidence it works, and the risk (one-way or two-way door). Titles follow [Conventional Commits](https://www.conventionalcommits.org/). CI must be green. Link the approved issue in the description (`Closes #123`).
+
+## Pull requests start with an issue
+
+Every change flows issue, triage, spec, tickets, implementation, pull request. A pull request from a fork needs a linked issue that a maintainer has approved:
+
+- The PR description says `Closes #123` (or `Fixes #123`, `Refs #123`).
+- The issue is out of `needs-triage` and carries `ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`. Not sure? Comment on the issue and ask before you write code.
+- The change stays within [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md).
+
+An unsolicited pull request without an approved issue gets the `needs-issue` label and a short comment, and may be closed without review. Nothing is lost: open the issue, link it, and reopen or resubmit. Typos, broken links and tiny doc fixes can skip the issue. Maintainers, Dependabot and the release bots are not affected.
+
+Propose a feature or a fix by opening an issue with the bug or idea form of the repository. Small, well scoped starters carry `good first issue`.
+
+## Check locally before you push
+
+Run the same checks CI runs before you push. If a repository documents something different, its own guide and `AGENTS.md` win.
+
+- Rust repositories (brok, brok-sdk, brok-agent, brok-shard-template, brok-api-watch, brok-obsidian):
+
+  ```sh
+  cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+  ```
+
+- VS Code extension: `npm ci && npm run lint && npm run typecheck && npm run l10n:check && npm test`.
+- Website: `pnpm install --frozen-lockfile && pnpm lint && pnpm types:check && pnpm build`.
+- NestJS example: `pnpm install --frozen-lockfile && pnpm exec eslint "{src,apps,libs,test}/**/*.ts" && pnpm build && pnpm test`.
+- Skill repositories (brok-fde, brok-dock): `scripts/check.sh` with `brok` on your `PATH`.
+- Homebrew tap: see its CONTRIBUTING.
 
 ## Branches and pull requests
 

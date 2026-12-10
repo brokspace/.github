@@ -34,6 +34,8 @@ label "documentation"    "0075ca" "Docs only"
 label "dependencies"     "0366d6" "Dependency updates"
 label "ai-agent"         "8250df" "Written by a coding agent (set by the PR policy check)"
 label "release"          "ff8a3d" "The staging to main promotion PR"
+label "needs-issue"      "e99695" "Pull request without a linked, approved issue (set by the issue-first check)"
+label "blocked"          "b60205" "Waiting on something outside the issue; not closed automatically"
 
 # Areas
 label "area:cli"          "c5def5" "brok CLI, setup and doctor"

@@ -1,0 +1,24 @@
+name: Bug
+description: Something does not work as documented.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The fastest way to a fix is a report we can reproduce.
+        Check the [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md) and the existing issues first.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, the exact output, and your OS and tool versions.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: And, if you know it, the doc line that says so.
+    validations:
+      required: true
