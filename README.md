@@ -11,7 +11,7 @@ Organization-wide configuration for [brokspace](https://github.com/brokspace).
 | `scripts/labels.sh` | Creates or updates the shared issue labels (triage roles, categories, areas) on a repository |
 | `scripts/branch-flow.sh` | Applies the staging / main branch flow (default branch, merge settings, rulesets) to a repository |
 | `scripts/release.mjs` | Versioning from Conventional Commits: plans the next release and bumps the version files and changelog |
-| `.github/workflows/pr-policy.yml`, `issue-first.yml`, `promote.yml`, `dependabot.yml` | Reusable workflows every repository calls: PR checks, the issue-first nudge for pull requests from forks, promotion and releases, Dependabot triage |
+| `.github/workflows/pr-policy.yml`, `promote.yml`, `dependabot.yml` | Reusable workflows every repository calls: PR checks, promotion and releases, Dependabot triage. `issue-first.yml` is ready but not wired (see Issue first) |
 | `workflow-templates/` | The caller workflows, offered under Actions > New workflow in every repository |
 
 Repositories inherit the community health files automatically. Issue forms are inherited too, but only by a repository that has no `.github/ISSUE_TEMPLATE/` folder of its own. Caller workflows and `AGENTS.md` live in each repository because GitHub does not inherit them.
@@ -29,7 +29,7 @@ The script is idempotent: run it again after changing a color or description. La
 
 ## Issue first
 
-Every change starts with an issue (see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-start-with-an-issue)). The reusable `issue-first.yml` workflow, called with `pull_request_target` from `.github/workflows/issue-first.yml` in each repository, is advisory: on a pull request from a fork it checks that the description links an approved issue (`ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`, and none of `needs-triage`, `needs-info`, `wontfix`). If not, it comments once and adds `needs-issue`; it never fails, is not a required check and never closes anything. It skips bots, same-repository branches and the organization's owners, members and collaborators, so release, promotion, Dependabot and Homebrew PRs are untouched. It never checks out or runs the pull request's code.
+Every change starts with an issue (see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-start-with-an-issue)). The PR template asks for `Closes #<issue-number>` and for an approved issue. The reusable `issue-first.yml` workflow can nudge pull requests from forks (comment once, add `needs-issue`, never fail, never close, skip bots, same-repository branches and owners, members and collaborators; it never checks out the PR). It needs `pull_request_target` to get a write token on fork PRs, and GitHub blocks that trigger in public repositories by default since 2026-12-02 (runs end in `startup_failure`) unless an Actions event policy allows it. Until the organization adds such a policy, no repository calls it. Today a maintainer applies `needs-issue` by hand.
 
 ## Branch flow
 
