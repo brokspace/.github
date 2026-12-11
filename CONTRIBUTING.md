@@ -17,7 +17,7 @@ Every change flows issue, triage, spec, tickets, implementation, pull request. A
 - The issue is out of `needs-triage` and carries `ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`. Not sure? Comment on the issue and ask before you write code.
 - The change stays within [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md).
 
-An unsolicited pull request without an approved issue may get the `needs-issue` label and be closed without review. Nothing is lost: open the issue, link it, and reopen or resubmit. Typos, broken links and tiny doc fixes can skip the issue. Maintainers, Dependabot and the release bots are not affected.
+The **Issue first** check looks for the link and the approval. A pull request without an approved issue fails it, gets the `needs-issue` label and one comment (both go away once the issue is approved and the description is edited or the check is re-run), and may be closed without review. Nothing is lost: open the issue, link it, and reopen or resubmit. Typos, broken links and tiny doc fixes can skip the issue. Maintainers, Dependabot and the release bots are not affected.
 
 Propose a feature or a fix by opening an issue with the bug or idea form of the repository. Small, well scoped starters carry `good first issue`.
 

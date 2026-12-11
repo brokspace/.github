@@ -1,0 +1,6 @@
+{
+  "name": "Brokspace issue first (check)",
+  "description": "Checks that a pull request links an approved issue. Add issue-first-report as well.",
+  "iconName": "octicon issue-opened",
+  "categories": ["Automation"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Brokspace issue first (report)",
+  "description": "Applies the issue-first check as the needs-issue label and one comment. Runs from the default branch.",
+  "iconName": "octicon issue-opened",
+  "categories": ["Automation"]
+}

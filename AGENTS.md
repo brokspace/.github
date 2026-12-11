@@ -6,7 +6,7 @@ Operating guide for coding agents working in `brokspace/.github`: the organizati
 
 ```text
 profile/            organization landing page (github.com/brokspace)
-.github/workflows/  reusable workflows: pr-policy.yml, issue-first.yml, promote.yml, dependabot.yml (+ this repository's callers)
+.github/workflows/  reusable workflows: pr-policy.yml, issue-first-check.yml, issue-first-apply.yml, promote.yml, dependabot.yml (+ this repository's callers, issue-first.yml and issue-first-report.yml)
 workflow-templates/ the caller workflows other repositories copy
 scripts/            labels.sh, branch-flow.sh (run with an authenticated gh), release.mjs (used by promote.yml)
 *.md                default CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT
