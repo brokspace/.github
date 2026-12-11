@@ -1,6 +1,6 @@
 # Name and logo policy
 
-The Brokspace code is open source under `MIT OR Apache-2.0`. The Brokspace **name, mark, wordmark and other brand assets** are not part of that grant: they identify the project.
+The Brokspace code is open source (`MIT`; a few repositories are still `MIT OR Apache-2.0`). The Brokspace **name, mark, wordmark and other brand assets** are not part of that grant: they identify the project.
 
 You may use them, unmodified, to:
 
