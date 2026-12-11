@@ -1,0 +1,23 @@
+# This repository's own issue-first report: it applies the result of the
+# "Issue first" check. Other repositories call
+# brokspace/.github/.github/workflows/issue-first-apply.yml (workflow-templates/).
+name: Issue first report
+
+on:
+  workflow_run:
+    workflows: [Issue first]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: issue-first-report-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    uses: ./.github/workflows/issue-first-apply.yml
+    permissions:
+      actions: read
+      issues: write
+      pull-requests: write
