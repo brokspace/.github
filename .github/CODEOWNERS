@@ -1,0 +1,15 @@
+# Code owners. The last matching pattern wins. Every owner needs write access to this repository.
+# Sensitive paths are repeated on purpose: if another team is ever added to the default rule, they stay maintainers-only.
+# @paulowdev stays next to the team on every rule during the transition.
+# Everything here applies to every repository in the organization
+* @brokspace/maintainers @paulowdev
+
+/.github/ @brokspace/maintainers @paulowdev
+/workflow-templates/ @brokspace/maintainers @paulowdev
+/scripts/ @brokspace/maintainers @paulowdev
+/SECURITY.md @brokspace/maintainers @paulowdev
+/CONTRIBUTING.md @brokspace/maintainers @paulowdev
+/CODE_OF_CONDUCT.md @brokspace/maintainers @paulowdev
+/SUPPORT.md @brokspace/maintainers @paulowdev
+/TRADEMARKS.md @brokspace/maintainers @paulowdev
+/profile/ @brokspace/maintainers @paulowdev
