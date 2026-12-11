@@ -24,6 +24,13 @@ jobs:
           mkdir -p /tmp/templates/.github/workflows && git init -q /tmp/templates
           cp workflow-templates/*.yml /tmp/templates/.github/workflows/
           (cd /tmp/templates && "$GITHUB_WORKSPACE/actionlint" -color)
+      - name: issue-first scripts
+        run: |
+          # The embedded Python of the two issue-first workflows must compile.
+          for f in issue-first-check issue-first-apply; do
+            sed -n "/<<'PY'/,/^ *PY\$/p" ".github/workflows/$f.yml" | sed '1d;$d' | sed 's/^          //' > "/tmp/$f.py"
+            python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "/tmp/$f.py"
+          done
       - name: release.mjs
         run: |
           node --check scripts/release.mjs

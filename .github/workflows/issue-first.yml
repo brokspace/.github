@@ -1,105 +1,22 @@
-# Reusable issue-first nudge for pull requests from forks. A fork PR only gets
-# a read-only token under pull_request, so the caller has to use
-# pull_request_target.
-#
-# NOT WIRED IN ANY REPOSITORY YET: since 2026-12-02 GitHub blocks
-# pull_request_target in public repositories (the run ends in
-# startup_failure, no job starts) unless an Actions event policy allows it.
-# Add the caller below only after the organization has such a policy:
-#
-#   on:
-#     pull_request_target:
-#       types: [opened, edited, reopened]
-#   permissions: {contents: read, issues: write, pull-requests: write}
-#   jobs:
-#     issue:
-#       uses: brokspace/.github/.github/workflows/issue-first.yml@main
-#
-# Advisory: it comments once, adds `needs-issue` while the PR links no approved
-# issue, and removes both when it does. It never fails, never closes anything
-# and must not be a required check.
-#
-# Security: pull_request_target runs with a write token. This job never checks
-# out, builds or runs the PR's code, and the PR text only reaches the script
-# through environment variables (data, never interpolated into the shell).
+# This repository's own issue-first check. Other repositories call
+# brokspace/.github/.github/workflows/issue-first-check.yml (workflow-templates/).
 name: Issue first
 
 on:
-  workflow_call:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
 
 permissions:
   contents: read
 
+concurrency:
+  group: issue-first-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   issue:
-    name: issue
-    # Skip bots, same-repository branches (release/next, automation/*) and the
-    # organization's owners, members and collaborators.
-    if: >-
-      github.event.pull_request.user.type != 'Bot' &&
-      github.event.pull_request.head.repo.full_name != github.repository &&
-      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/issue-first-check.yml
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
-      BODY: ${{ github.event.pull_request.body }}
-    steps:
-      - name: Check the linked issue
-        run: |
-          set -u
-          marker='<!-- brokspace-issue-first -->'
-          # Closes/Fixes/Refs #N (or owner/repo#N) in the description, plus the
-          # issues GitHub itself links as closing references.
-          refs=$( { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?)[: ]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#[0-9]+' <<<"$BODY" | grep -oE '([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#[0-9]+'
-                  gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
-                    --jq '.closingIssuesReferences[] | "\(.repository.owner.login)/\(.repository.name)#\(.number)"'
-                } 2>/dev/null | sort -u )
-          state=missing
-          for ref in $refs; do
-            case "$ref" in
-              \#*) r="$REPO"; n="${ref#\#}" ;;
-              *)   r="${ref%#*}"; n="${ref#*#}" ;;
-            esac
-            case "$r" in brokspace/*) ;; *) continue ;; esac
-            labels=$(gh api "repos/$r/issues/$n" --jq '[.labels[].name]|join(",")' 2>/dev/null) || continue
-            state=unapproved
-            if grep -qE '(^|,)(ready-for-agent|ready-for-human|help wanted|good first issue)(,|$)' <<<"$labels" \
-               && ! grep -qE '(^|,)(needs-triage|needs-info|wontfix)(,|$)' <<<"$labels"; then
-              state=ok
-              break
-            fi
-          done
-          existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id" 2>/dev/null | head -n1)
-          if [ "$state" = ok ]; then
-            gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-issue" --silent 2>/dev/null || true
-            if [ -n "$existing" ]; then
-              gh api -X DELETE "repos/$REPO/issues/comments/$existing" --silent || true
-            fi
-            echo "Linked issue is approved."
-            exit 0
-          fi
-          if [ "$state" = missing ]; then
-            why="This pull request does not link an issue."
-          else
-            why="The linked issue is not approved yet: it has no \`ready-for-agent\`, \`ready-for-human\`, \`help wanted\` or \`good first issue\` label, or it is still \`needs-triage\`."
-          fi
-          msg="$marker
-          Thanks for the pull request! Brokspace works issue first (issue, triage, spec, tickets, implementation, pull request). $why
-
-          Please open or pick an issue, wait for a maintainer to approve it, then add \`Closes #<number>\` to this description (editing it runs this check again). Details: [CONTRIBUTING.md](https://github.com/brokspace/.github/blob/main/CONTRIBUTING.md#pull-requests-start-with-an-issue). Until then this pull request may be closed without review. Typos and tiny doc fixes can skip the issue: just say so here."
-          gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=needs-issue" --silent \
-            || echo "::warning::Could not add needs-issue: create it with scripts/labels.sh from brokspace/.github"
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$msg" --silent \
-              || echo "::warning::Could not update the comment"
-          else
-            gh api "repos/$REPO/issues/$PR/comments" -f body="$msg" --silent \
-              || echo "::warning::Could not post the comment"
-          fi
+      issues: read
+      pull-requests: read

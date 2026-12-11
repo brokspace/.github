@@ -11,7 +11,7 @@ Organization-wide configuration for [brokspace](https://github.com/brokspace).
 | `scripts/labels.sh` | Creates or updates the shared issue labels (triage roles, categories, areas) on a repository |
 | `scripts/branch-flow.sh` | Applies the staging / main branch flow (default branch, merge settings, rulesets) to a repository |
 | `scripts/release.mjs` | Versioning from Conventional Commits: plans the next release and bumps the version files and changelog |
-| `.github/workflows/pr-policy.yml`, `promote.yml`, `dependabot.yml` | Reusable workflows every repository calls: PR checks, promotion and releases, Dependabot triage. `issue-first.yml` is ready but not wired (see Issue first) |
+| `.github/workflows/pr-policy.yml`, `promote.yml`, `dependabot.yml`, `issue-first-check.yml`, `issue-first-apply.yml` | Reusable workflows every repository calls: PR checks, promotion and releases, Dependabot triage, and the two halves of the issue-first check (see Issue first) |
 | `workflow-templates/` | The caller workflows, offered under Actions > New workflow in every repository |
 
 Repositories inherit the community health files automatically. Issue forms are inherited too, but only by a repository that has no `.github/ISSUE_TEMPLATE/` folder of its own. Caller workflows and `AGENTS.md` live in each repository because GitHub does not inherit them.
@@ -29,7 +29,23 @@ The script is idempotent: run it again after changing a color or description. La
 
 ## Issue first
 
-Every change starts with an issue (see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-start-with-an-issue)). The PR template asks for `Closes #<issue-number>` and for an approved issue. The reusable `issue-first.yml` workflow can nudge pull requests from forks (comment once, add `needs-issue`, never fail, never close, skip bots, same-repository branches and owners, members and collaborators; it never checks out the PR). It needs `pull_request_target` to get a write token on fork PRs, and GitHub blocks that trigger in public repositories by default since 2026-12-02 (runs end in `startup_failure`) unless an Actions event policy allows it. Until the organization adds such a policy, no repository calls it. Today a maintainer applies `needs-issue` by hand.
+Every change starts with an issue (see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-start-with-an-issue)). The PR template asks for `Closes #<issue-number>` and for an approved issue. Two workflows check it, split so that nothing with a write token ever runs a pull request's code (the same shape as brok's PR review, [ADR 0024](https://github.com/brokspace/brok/blob/main/docs/adr/0024-pr-intelligence-boundaries.md)):
+
+| Workflow | Trigger | Token | What it does |
+|---|---|---|---|
+| **Issue first** (`issue-first.yml`, calls `issue-first-check.yml`) | `pull_request` (opened, edited, reopened, synchronize) | read-only, no secrets | Looks for `Closes`, `Fixes`, `Resolves` or `Refs` followed by `#n`, `owner/repo#n` or an issue URL in the description (and GitHub's own closing references). The issue must be in the organization and carry `ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue` and none of `needs-triage`, `needs-info`, `wontfix`. Writes `pr`, `sha`, `verdict` (`ok`, `exempt`, `missing`, `unapproved`) and `reason` to the `issue-first-result` artifact and passes or fails as an ordinary check named `issue / check`. |
+| **Issue first report** (`issue-first-report.yml`, calls `issue-first-apply.yml`) | `workflow_run` of "Issue first" | write, from the default branch | Downloads the artifact, validates it strictly (it is untrusted: on a fork the check workflow is the fork's own copy), checks the pull request and commit against the API, then adds or removes `needs-issue` and posts, updates or deletes one comment. |
+
+Bots, release automation (`release/*`, `dependabot/*`, `automation/*` branches of the same repository, `release:` titles), same-repository branches and owners, members and collaborators get the verdict `exempt` and are left alone. The check is advisory: never a required check, never closes anything. A maintainer can waive it for a typo or a tiny doc fix by merging anyway.
+
+Things to know:
+
+- The report workflow runs from the default branch, so its caller must be merged there; `staging` is the default branch of every repository except `homebrew-brok` (`main`), so it is live as soon as it merges, without a promotion.
+- The report caller runs with a write token, so each repository pins `issue-first-apply.yml` by full commit SHA of this repository. To update the pin, merge the change here, take the commit SHA from `staging` and change `uses: brokspace/.github/.github/workflows/issue-first-apply.yml@<sha>` in the callers. The check caller pins the same way.
+- Fork pull requests from first-time contributors wait for a maintainer to approve the workflow run (repository setting), so the label and comment appear after the approval.
+- After a maintainer approves an issue, the PR is not re-checked until its description is edited or the check is re-run.
+- GitHub blocks `pull_request_target` in public repositories since 2026-12-02 (every run ended in `startup_failure`), so it is not used and no Actions event-policy exception is needed.
+- For a live test, call the check with `with: {check_maintainers: true}` from a throwaway branch: the PR of a maintainer is then checked too.
 
 ## Branch flow
 

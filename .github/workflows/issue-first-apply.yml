@@ -1,0 +1,157 @@
+# Issue first, part 2 of 2: applies the result. Reusable; each repository calls it from
+# .github/workflows/issue-first-report.yml, a `workflow_run` of "Issue first"
+# (see workflow-templates/). It must be on the repository's default branch:
+# `workflow_run` only runs the default branch's copy, with a write token.
+#
+# It downloads the artifact of part 1 (issue-first-check.yml) and applies it:
+# the `needs-issue` label and one comment (marked, updated in place) while the
+# pull request has no approved issue, both removed when it has one. Bots,
+# release automation and maintainers (verdict `exempt`) are left alone.
+#
+# The artifact is UNTRUSTED: on a fork pull request the workflow that wrote it
+# is the fork's own copy. So the script never runs or unpacks anything from it
+# beyond one small JSON file, validates every field strictly (exactly four keys,
+# integer pr, 40 hex sha, enum verdict, short reason from a safe alphabet),
+# checks pr and sha against the API now, and builds the comment from fixed text
+# plus the validated reason. No checkout, no pull request code, no secrets
+# beyond the job's own token, and no `pull_request_target`.
+name: Issue first apply
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  report:
+    name: report
+    # Only runs of the caller file for a pull request, finished or failed
+    # (a failing check is a normal result; cancelled runs are superseded).
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/issue-first.yml' &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # download the check run's artifact
+      issues: write # the comment and the label on the pull request
+      pull-requests: write
+    steps:
+      - name: Validate and report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, subprocess, sys, tempfile
+
+          MARKER = "<!-- brokspace-issue-first -->"
+          LABEL = "needs-issue"
+          repo = os.environ["REPO"]
+          run_id = os.environ["RUN_ID"]
+          run_sha = os.environ["RUN_HEAD_SHA"]
+          run_repo = os.environ.get("RUN_HEAD_REPO") or ""
+
+
+          def stop(msg):
+              print(f"::notice::Issue first report: {msg}")
+              sys.exit(0)
+
+
+          def gh(*args, check=True):
+              r = subprocess.run(["gh", *args], capture_output=True, text=True)
+              if check and r.returncode != 0:
+                  print(f"::error::gh {args[0]} {args[1] if len(args) > 1 else ''} failed: {r.stderr.strip()[:300]}")
+                  sys.exit(1)
+              return r
+
+
+          if not re.fullmatch(r"\d{1,20}", run_id) or not re.fullmatch(r"[0-9a-f]{40}", run_sha):
+              stop("unexpected run id or sha")
+
+          # 1. The artifact: one regular file, small.
+          tmp = tempfile.mkdtemp()
+          r = gh("run", "download", run_id, "--repo", repo, "--name", "issue-first-result", "--dir", tmp, check=False)
+          if r.returncode != 0:
+              stop("the check run left no result")
+          files = [os.path.join(d, f) for d, _, fs in os.walk(tmp) for f in fs]
+          dirs = [d for d, ds, _ in os.walk(tmp) if d != tmp]
+          if dirs or [os.path.basename(f) for f in files] != ["result.json"] or os.path.islink(files[0]):
+              stop("unexpected artifact layout")
+          if os.path.getsize(files[0]) > 2048:
+              stop("artifact too large")
+          try:
+              with open(files[0], encoding="utf-8") as f:
+                  data = json.load(f)
+          except (ValueError, UnicodeDecodeError):
+              stop("artifact is not valid JSON")
+
+          # 2. Strict validation.
+          if not isinstance(data, dict) or set(data) != {"pr", "sha", "verdict", "reason"}:
+              stop("unexpected keys")
+          pr, sha, verdict, reason = data["pr"], data["sha"], data["verdict"], data["reason"]
+          if type(pr) is not int or not 0 < pr < 10**9:
+              stop("invalid pr number")
+          if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+              stop("invalid sha")
+          if verdict not in {"ok", "exempt", "missing", "unapproved"}:
+              stop("invalid verdict")
+          if not isinstance(reason, str) or len(reason) > 300 or not re.fullmatch(r"[A-Za-z0-9 .,:;#/()'_-]*", reason):
+              stop("invalid reason")
+
+          # 3. The pull request now: same sha as the run, still open.
+          if sha != run_sha:
+              stop("result is for another commit")
+          r = gh("api", f"repos/{repo}/pulls/{pr}", check=False)
+          try:
+              info = json.loads(r.stdout) if r.returncode == 0 else None
+          except ValueError:
+              info = None
+          if not isinstance(info, dict) or info.get("state") != "open":
+              stop("pull request not found or not open")
+          if (info.get("head") or {}).get("sha") != sha:
+              stop("pull request has a newer commit; its own run will report")
+          head_repo = ((info.get("head") or {}).get("repo") or {}).get("full_name")
+          if head_repo and run_repo and head_repo != run_repo:
+              stop("head repository mismatch")
+
+          if verdict == "exempt":
+              stop("exempt, nothing to do")
+
+          # 4. Apply.
+          existing = gh(
+              "api", "--paginate", f"repos/{repo}/issues/{pr}/comments",
+              "--jq", f'.[] | select(.user.login == "github-actions[bot]" and (.body | contains("{MARKER}"))) | .id',
+              check=False,
+          ).stdout.split()
+          existing = [i for i in existing if i.isdigit()]
+
+          if verdict == "ok":
+              gh("api", "-X", "DELETE", f"repos/{repo}/issues/{pr}/labels/{LABEL}", check=False)
+              for cid in existing:
+                  gh("api", "-X", "DELETE", f"repos/{repo}/issues/comments/{cid}", check=False)
+              stop("approved issue, label and comment removed")
+
+          body = (
+              f"{MARKER}\n"
+              "Thanks for the pull request! Brokspace works issue first (issue, triage, spec, tickets, implementation, pull request). "
+              f"{reason}\n\n"
+              "Please open or pick an issue, wait for a maintainer to approve it, then add `Closes #<number>` to this description; "
+              "editing it runs the check again. "
+              "Details: [CONTRIBUTING.md](https://github.com/brokspace/.github/blob/main/CONTRIBUTING.md#pull-requests-start-with-an-issue). "
+              "Until then this pull request may be closed without review. Typos and tiny doc fixes can skip the issue: just say so here.\n\n"
+              "The check is advisory: it never blocks a merge by itself, and a maintainer decides."
+          )
+          gh("api", f"repos/{repo}/labels", "-f", f"name={LABEL}", "-f", "color=e99695",
+             "-f", "description=Pull request without a linked, approved issue (set by the issue-first check)", check=False)
+          gh("api", f"repos/{repo}/issues/{pr}/labels", "-f", f"labels[]={LABEL}", "--silent")
+          if existing:
+              gh("api", "-X", "PATCH", f"repos/{repo}/issues/comments/{existing[0]}", "-f", f"body={body}", "--silent")
+          else:
+              gh("api", f"repos/{repo}/issues/{pr}/comments", "-f", f"body={body}", "--silent")
+          print(f"Reported {verdict} on #{pr}.")
+          PY
