@@ -60,7 +60,7 @@ Coding agents: every repository has an `AGENTS.md` with its conventions and comm
 
 ## Licensing of contributions
 
-Brokspace code is licensed `MIT OR Apache-2.0`. Unless you state otherwise, a contribution you submit is licensed under both, at the user's option, without additional terms or conditions (the inbound = outbound rule of Apache-2.0, section 5). We do not require a CLA or a sign-off. Only contribute work you have the right to license this way, and keep the copyright and license notices of any code you copy, which must be compatible with these terms. Each repository carries `LICENSE-MIT` and `LICENSE-APACHE`.
+Each repository states its license in its `LICENSE` file. `brok`, `brok-agent`, `brok-api-watch`, `brok-shard-check`, `brok-sdk` and `website` are licensed under `MIT` only (since 2026-12-11; earlier releases remain available under `MIT OR Apache-2.0`), and so is the VS Code extension. Other repositories can still be `MIT OR Apache-2.0` until they are changed; read the `LICENSE` file of the repository you contribute to. Unless you state otherwise, a contribution you submit is licensed under the license of that repository, without additional terms or conditions (inbound = outbound). We do not require a CLA or a sign-off. Only contribute work you have the right to license this way, and keep the copyright and license notices of any code you copy, which must be compatible with these terms.
 
 ## Name and logo
 
