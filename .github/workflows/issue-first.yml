@@ -16,6 +16,8 @@ concurrency:
 jobs:
   issue:
     uses: ./.github/workflows/issue-first-check.yml
+    with:
+      check_maintainers: true
     permissions:
       contents: read
       issues: read
