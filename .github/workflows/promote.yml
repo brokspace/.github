@@ -184,9 +184,10 @@ jobs:
               exit 0
             fi
             id=$(gh pr view "$url" --repo "$REPO" --json id --jq .id)
-            for attempt in 1 2 3 4 5 6; do
-              if out=$(gh api graphql -f id="$id" -f query='
-                mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: MERGE}) { clientMutationId } }' 2>&1); then
+            # shellcheck disable=SC2016 # $id is a GraphQL variable
+            mutation='mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: MERGE}) { clientMutationId } }'
+            for _ in 1 2 3 4 5 6; do
+              if out=$(gh api graphql -f id="$id" -f query="$mutation" 2>&1); then
                 echo "Auto-merge (merge commit) enabled"
                 exit 0
               fi
