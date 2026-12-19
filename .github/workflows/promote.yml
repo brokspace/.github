@@ -69,7 +69,8 @@ jobs:
         if: env.HAS_BOT == 'true'
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.BROKSPACE_BOT_ID }}
+          # client-id also takes the numeric app id (it signs the JWT either way).
+          client-id: ${{ secrets.BROKSPACE_BOT_ID }}
           private-key: ${{ secrets.BROKSPACE_BOT_KEY }}
 
       - name: Check out the repository
@@ -173,9 +174,32 @@ jobs:
               || echo "::warning::Could not add the release label: create it with scripts/labels.sh from brokspace/.github"
           fi
           if [ "$HAS_BOT" = true ]; then
+            # Enable auto-merge through the API: `gh pr merge --auto` merges
+            # directly when the PR looks clean, and right after opening it the
+            # required checks are only queued, so the ruleset refuses that merge.
             # Private repositories on GitHub Free have no auto-merge (and no
-            # required checks): merge right away there.
-            gh pr merge "$url" --repo "$REPO" --auto --merge || gh pr merge "$url" --repo "$REPO" --merge
+            # required checks): merge right away there. Never --admin.
+            if [ "$(gh api "repos/$REPO" --jq .allow_auto_merge)" != true ]; then
+              gh pr merge "$url" --repo "$REPO" --merge
+              exit 0
+            fi
+            id=$(gh pr view "$url" --repo "$REPO" --json id --jq .id)
+            # shellcheck disable=SC2016 # $id is a GraphQL variable
+            mutation='mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: MERGE}) { clientMutationId } }'
+            for _ in 1 2 3 4 5 6; do
+              if out=$(gh api graphql -f id="$id" -f query="$mutation" 2>&1); then
+                echo "Auto-merge (merge commit) enabled"
+                exit 0
+              fi
+              echo "$out"
+              case "$out" in
+                # Already mergeable: auto-merge is refused, a plain merge is allowed.
+                *"clean status"*) gh pr merge "$url" --repo "$REPO" --merge && exit 0 ;;
+              esac
+              sleep 10
+            done
+            echo "::error::Could not enable auto-merge on $url"
+            exit 1
           fi
 
   tag:
@@ -192,7 +216,8 @@ jobs:
         if: env.HAS_BOT == 'true'
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.BROKSPACE_BOT_ID }}
+          # client-id also takes the numeric app id (it signs the JWT either way).
+          client-id: ${{ secrets.BROKSPACE_BOT_ID }}
           private-key: ${{ secrets.BROKSPACE_BOT_KEY }}
 
       - uses: actions/checkout@v7
