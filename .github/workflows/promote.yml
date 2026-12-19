@@ -150,7 +150,7 @@ jobs:
               fi
               echo "$out"
               case "$out" in
-                *"clean status"*) gh pr merge "$url" --repo "$REPO" --squash && exit 0 ;;
+                *"clean status"* | *"unstable status"*) gh pr merge "$url" --repo "$REPO" --squash && exit 0 ;;
               esac
               sleep 10
             done
@@ -214,8 +214,9 @@ jobs:
               fi
               echo "$out"
               case "$out" in
-                # Already mergeable: auto-merge is refused, a plain merge is allowed.
-                *"clean status"*) gh pr merge "$url" --repo "$REPO" --merge && exit 0 ;;
+                # Already mergeable (clean, or only optional checks pending): auto-merge
+                # is refused, a plain merge is allowed.
+                *"clean status"* | *"unstable status"*) gh pr merge "$url" --repo "$REPO" --merge && exit 0 ;;
               esac
               sleep 10
             done
